@@ -5,9 +5,10 @@ Use your Plaato Keg scale with Home Assistant again, without Plaato's servers.
 The scale connects straight to Home Assistant over your own Wi-Fi. There is no
 account, no cloud, no extra server and no firmware to flash.
 
-> **Status: early release.** It has connected to a real scale (firmware 2.0.11b)
-> and is tested against a recording of another (2.0.10a). Reports from other
-> scales are very welcome.
+> **Status: early release.** On a real scale (firmware 2.0.11b), a pour that
+> weighed 461 g on a kitchen scale was recorded as 455 g. It is also tested
+> against a recording of another scale (2.0.10a). Reports from other owners are
+> very welcome.
 
 ## What you get
 
@@ -138,10 +139,18 @@ new keg**. That resets the totals and the days left estimate.
 
 ## Good to know
 
-- **A pour** is a drop of 30 mL to 3 L while the scale says its weight is
+- **Nothing may touch the keg.** A stiff line, a wall or another keg can hold up
+  part of its weight, and pours then read low. If the level jumps when you nudge
+  the keg, that's why.
+- **Fizzy drinks measure less than they look.** Bubbles take up room, so 500 mL
+  in a cup can weigh 460 g. Check pours on a kitchen scale, not by the cup.
+- **Changes under 25 mL are ignored**, so the numbers don't flicker.
+- **A pour** is a drop of 25 mL to 3 L while the scale says its weight is
   changing. Lifting the keg or leaning on it is ignored. Filling a very large
   jug in one go will lower the level but won't count as a pour.
 - **Remaining** is unknown while no keg is on the scale.
+- **Short dropouts are ignored.** The scale shows as offline after a minute
+  without a connection. A pour of 150 mL or more during a dropout still counts.
 - **Days left** appears after a day and at least half a litre.
 - **Temperature** is measured inside the scale, so it isn't the temperature of
   your drink. It can read warm outside a fridge.

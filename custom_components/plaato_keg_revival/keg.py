@@ -19,8 +19,14 @@ GAL_TO_L = 3.785411784
 
 # A drop in weight smaller than this is noise. Larger than this, somebody
 # lifted the keg.
-MIN_POUR_KG = 0.03
+MIN_POUR_KG = 0.025
 MAX_POUR_KG = 3.0
+# The weight we show only moves when it changes by at least this much, so it
+# doesn't flicker as the scale wobbles by 10 g.
+SHOWN_STEP_KG = 0.025
+# Weight that went missing while the scale was briefly offline counts as a pour
+# from here up. Higher, because a scale that restarted drifts at first.
+MIN_MISSED_POUR_KG = 0.15
 # A bigger jump than this between readings means the load was changed.
 STEADY_KG = 0.1
 # Anything lighter than this is an empty scale.
@@ -91,6 +97,8 @@ class Keg:
         self._recent: deque[float] = deque(maxlen=5)
         self._before: float | None = None
         self._cancelled = False
+        self._resuming = False
+        self._shown: float | None = None
 
     # Readings from the scale
 
@@ -102,15 +110,35 @@ class Keg:
         self._recent.clear()
         self._before = None
         self._cancelled = False
+        self._resuming = False
+        self._shown = None
+
+    def resume(self) -> None:
+        """Carry on after the scale was offline for a moment.
+
+        The first weight it sends is compared with the last one before it went
+        away, so a pour isn't lost because the connection was.
+        """
+        if not self._active or self._before is None:
+            self._before = median(self._recent) if self._recent else None
+            self._cancelled = False
+        self.pouring = False
+        self._active = True
+        self._resuming = True
 
     def update(self, pin: int, value: str, now: datetime) -> None:
         """Take one reading from the scale."""
         self.pins[pin] = value
-        if pin == PIN_POURING:
-            self._set_active((_number(value) or 0) != 0, now)
+        if pin == PIN_AMOUNT_LEFT and self._resuming:
+            self._resuming = False
+            self._set_active(False, now, MIN_MISSED_POUR_KG)
+        elif pin == PIN_POURING:
+            if not self._resuming:
+                self._set_active((_number(value) or 0) != 0, now)
         elif pin == PIN_AMOUNT_LEFT or (pin == PIN_AMOUNT_UNIT and not self._recent):
             # On connecting, the scale sends the weight before its unit.
             self._weight_changed()
+        self._refresh_shown()
 
     @property
     def _scale_gravity(self) -> float:
@@ -140,12 +168,30 @@ class Keg:
         return value if abs(value) <= MAX_WEIGHT_KG else None
 
     @property
-    def weight_kg(self) -> float | None:
-        """Weight on the scale, including the keg."""
+    def _weight(self) -> float | None:
+        """Weight on the scale, exactly as it last reported it."""
         raw = self.raw_kg
         return None if raw is None else raw - self.settings.zero_kg
 
-    def _set_active(self, active: bool, now: datetime) -> None:
+    @property
+    def weight_kg(self) -> float | None:
+        """Weight on the scale including the keg, without the wobble."""
+        return self._shown
+
+    def _refresh_shown(self, exact: bool = False) -> None:
+        """Update the weight we show, unless it only wobbled."""
+        weight = self._weight
+        if (
+            exact
+            or weight is None
+            or self._shown is None
+            or abs(weight - self._shown) >= SHOWN_STEP_KG - 0.0001
+        ):
+            self._shown = weight
+
+    def _set_active(
+        self, active: bool, now: datetime, minimum: float = MIN_POUR_KG
+    ) -> None:
         """Handle the scale saying that its weight is or isn't changing."""
         if active == self._active:
             return
@@ -154,15 +200,15 @@ class Keg:
             self._before = median(self._recent) if self._recent else None
             self._cancelled = False
             return
-        self._finish_pour(now)
+        self._finish_pour(now, minimum)
         self.pouring = False
         self._before = None
         self._recent.clear()
-        if (weight := self.weight_kg) is not None:
+        if (weight := self._weight) is not None:
             self._recent.append(weight)
 
     def _weight_changed(self) -> None:
-        weight = self.weight_kg
+        weight = self._weight
         if weight is None:
             return
         if not self._active:
@@ -176,17 +222,18 @@ class Keg:
         # The keg was lifted or swapped, or something was put on the scale.
         if drop > MAX_POUR_KG or drop < -MIN_POUR_KG * 2:
             self._cancelled = True
-        self.pouring = not self._cancelled and drop >= MIN_POUR_KG
+        self.pouring = not self._cancelled and drop >= MIN_POUR_KG - 0.0001
 
-    def _finish_pour(self, now: datetime) -> None:
-        weight = self.weight_kg
+    def _finish_pour(self, now: datetime, minimum: float) -> None:
+        weight = self._weight
         if self._before is None or weight is None or self._cancelled:
             return
         if self._before < MIN_KEG_KG:
             return
         drop = self._before - weight
-        if not MIN_POUR_KG <= drop <= MAX_POUR_KG:
+        if not minimum - 0.0001 <= drop <= MAX_POUR_KG:
             return
+        self._refresh_shown(exact=True)
         litres = drop / self.settings.density
         self.settings.last_pour_l = round(litres, 3)
         self.settings.last_pour_at = now.isoformat()
@@ -273,12 +320,14 @@ class Keg:
             return False
         self.settings.zero_kg = raw
         self._recent.clear()
+        self._refresh_shown(exact=True)
         return True
 
     def weigh_empty_keg(self) -> bool:
         """Use the present weight as the weight of the empty keg."""
-        weight = self.weight_kg
+        weight = self._weight
         if weight is None or weight < MIN_KEG_KG:
             return False
+        self._refresh_shown(exact=True)
         self.settings.empty_keg_kg = round(weight, 2)
         return True

@@ -166,6 +166,7 @@ def test_a_pour_is_measured():
     "weights",
     [
         (22.99, 22.98),  # noise
+        (22.98,),  # 20 mL
         (25.0, 22.7),  # leaned on
         (15.0, 0.0),  # lifted off
         (15.0, 0.0, 12.0, 22.5),  # lifted and put back
@@ -191,6 +192,50 @@ def test_pour_right_after_swapping_kegs():
     keg = make_keg(4.2)
     keg.update(51, "23.0", NOW)
     pour(keg, 22.7)
+    assert keg.settings.last_pour_l == pytest.approx(0.3)
+
+
+def test_smallest_pour_counts():
+    keg = make_keg()
+    pour(keg, 22.97)
+    assert keg.settings.last_pour_l == pytest.approx(0.03)
+
+
+def test_wobble_is_hidden_but_adds_up():
+    keg = make_keg(23.0)
+    seen = []
+    for weight in (23.01, 23.0, 22.99, 22.98, 23.01, 22.97, 22.98, 22.96):
+        keg.update(51, str(weight), NOW)
+        seen.append(round(keg.weight_kg, 2))
+    assert seen == [23.0, 23.0, 23.0, 23.0, 23.0, 22.97, 22.97, 22.97]
+    pour(keg, 22.6, 22.5, 22.49)
+    assert keg.weight_kg == pytest.approx(22.49)
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "litres"),
+    [
+        ((), 23.0, None),  # nothing happened
+        ((), 22.9, None),  # drift after a restart
+        ((), 22.5, 0.5),  # poured while offline
+        ((22.8, 22.7), 22.6, 0.4),  # went offline halfway
+        ((15.0, 0.0), 22.5, None),  # keg was being lifted
+        ((), 10.0, None),  # keg was swapped
+    ],
+)
+def test_coming_back_after_a_moment(before, after, litres):
+    keg = make_keg()
+    if before:
+        keg.update(49, "255", NOW)
+        for weight in before:
+            keg.update(51, str(weight), NOW)
+    keg.resume()
+    assert not keg.pouring
+    assert keg.weight_kg is not None
+    keg.update(51, str(after), NOW)
+    assert keg.settings.last_pour_l == (litres and pytest.approx(litres))
+    assert not keg.pouring
+    pour(keg, after - 0.3)
     assert keg.settings.last_pour_l == pytest.approx(0.3)
 
 

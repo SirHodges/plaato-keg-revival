@@ -46,6 +46,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: KegConfigEntry) -> bool:
 
     async def disconnect() -> None:
         remove()
+        coordinator.stop_waiting()
         if not server.in_use and servers.get(port) is server:
             del servers[port]
             await server.stop()

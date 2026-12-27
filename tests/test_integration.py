@@ -1,6 +1,7 @@
 """The whole thing: a pretend scale talking to a real Home Assistant."""
 
 import asyncio
+from datetime import timedelta
 import struct
 
 from homeassistant.config_entries import (
@@ -10,8 +11,12 @@ from homeassistant.config_entries import (
 )
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.plaato_keg_revival.const import DOMAIN
 from custom_components.plaato_keg_revival.diagnostics import (
@@ -65,6 +70,11 @@ async def add(hass, port, token=TOKEN, title="Keg"):
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     return entry
+
+
+async def a_minute_later(hass):
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=61))
+    await hass.async_block_till_done()
 
 
 def state(hass, entity_id):
@@ -167,6 +177,7 @@ async def test_a_keg_from_empty_scale_to_pour(hass, port):
 
     # Nothing the user set is lost by a restart.
     await scale.close()
+    await a_minute_later(hass)
     assert state(hass, "sensor.keg_remaining") == "unavailable"
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
@@ -175,6 +186,22 @@ async def test_a_keg_from_empty_scale_to_pour(hass, port):
     await scale.connect(extra=pin(51, "22.97") + pin(74, "kg"))
     assert float(state(hass, "sensor.keg_remaining")) == pytest.approx(18.65)
     await scale.close()
+
+
+async def test_a_short_dropout_is_not_noticed(hass, port):
+    await add(hass, port)
+    scale = FakeScale(hass, port)
+    await scale.connect(extra=pin(74, "kg") + pin(51, "20"))
+    await scale.close()
+    assert state(hass, "binary_sensor.keg_connection") == "on"
+    assert state(hass, "sensor.keg_weight_on_scale") == "20.0"
+    await scale.connect(extra=pin(51, "19.6"))
+    await a_minute_later(hass)
+    assert state(hass, "binary_sensor.keg_connection") == "on"
+    assert float(state(hass, "sensor.keg_last_pour")) == pytest.approx(0.4)
+    await scale.close()
+    await a_minute_later(hass)
+    assert state(hass, "binary_sensor.keg_connection") == "off"
 
 
 async def test_real_recording(hass, port, recording):
