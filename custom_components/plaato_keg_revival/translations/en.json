@@ -11,11 +11,11 @@
       },
       "scale": {
         "title": "Set up the scale",
-        "description": "Press **Submit** first, then use these three values on the scale's own setup page. You can see them again any time with **Reconfigure**.\n\n- **Host:** `{host}`\n- **Port:** `{port}`\n- **Auth token:** `{token}`\n\nOn the scale:\n\n1. Plug it in and hold the yellow key, or a fridge magnet, over the reset hole for 5 seconds.\n2. Join the Wi-Fi network called PLAATO- followed by letters and numbers. Stay connected if your phone warns there is no internet.\n3. Open `{setup_url}`.\n4. Enter your 2.4 GHz Wi-Fi name and password and the three values above, then press Apply."
+        "description": "**Press Submit before you set up the scale.** The scale forgets its settings if Home Assistant isn't ready when it connects. Copy the token first. You can see these again any time with **Reconfigure**.\n\n- **Host:** `{host}`\n- **Port:** `{port}`\n- **Auth token:** `{token}`\n\nIf Home Assistant has more than one network connection, check that the host is its address on the scale's network.\n\nThen, on the scale:\n\n1. Plug it in and hold the yellow key, or a fridge magnet, over the reset hole for 5 seconds. Take it away.\n2. Join the Wi-Fi network called PLAATO- followed by letters and numbers. Stay connected if your phone warns there is no internet.\n3. Open `{setup_url}`.\n4. Enter your 2.4 GHz Wi-Fi name and password and the three values above. The port starts at 80, so change it. Press Apply.\n5. Leave it plugged in. Slow pulsing lights mean it's connected. Flash, flash, pause means it couldn't connect and you need to enter the settings again."
       },
       "reconfigure": {
         "title": "Scale connection",
-        "description": "These are the values to enter on the scale's setup page.\n\n- **Host:** `{host}`\n- **Port:** `{port}`\n- **Auth token:** `{token}`\n\nIf you change the port here, reset the scale and enter the new one there too.",
+        "description": "These are the values to enter on the scale's setup page.\n\n- **Host:** `{host}`\n- **Port:** `{port}`\n- **Auth token:** `{token}`\n\nIf you change the port here, reset the scale and enter the new one there too. Leave the scale plugged in until its lights pulse slowly.",
         "data": {
           "port": "Port"
         }
@@ -31,39 +31,89 @@
   },
   "entity": {
     "binary_sensor": {
-      "connected": { "name": "Connection" },
-      "keg_present": { "name": "On scale" },
-      "leak": { "name": "Leak" },
-      "low": { "name": "Running low" },
-      "pouring": { "name": "Pouring" }
+      "connected": {
+        "name": "Connection"
+      },
+      "keg_present": {
+        "name": "On scale"
+      },
+      "leak": {
+        "name": "Leak"
+      },
+      "low": {
+        "name": "Running low"
+      },
+      "pouring": {
+        "name": "Pouring"
+      }
     },
     "button": {
-      "new_keg": { "name": "Start new keg" },
-      "weigh_empty_keg": { "name": "Weigh empty keg" },
-      "zero": { "name": "Zero scale" }
+      "new_keg": {
+        "name": "Start new keg"
+      },
+      "weigh_empty_keg": {
+        "name": "Weigh empty keg"
+      },
+      "zero": {
+        "name": "Zero scale"
+      }
     },
     "number": {
-      "density": { "name": "Liquid density" },
-      "empty_keg": { "name": "Empty keg weight" },
-      "keg_size": { "name": "Capacity" },
-      "low_level": { "name": "Low level" }
+      "density": {
+        "name": "Liquid density"
+      },
+      "empty_keg": {
+        "name": "Empty keg weight"
+      },
+      "keg_size": {
+        "name": "Capacity"
+      },
+      "low_level": {
+        "name": "Low level"
+      }
     },
     "sensor": {
-      "days_left": { "name": "Days left" },
-      "firmware": { "name": "Firmware" },
-      "last_pour": { "name": "Last pour" },
-      "last_pour_time": { "name": "Last poured" },
-      "poured": { "name": "Poured from this keg" },
-      "pours": { "name": "Pours from this keg" },
-      "remaining": { "name": "Remaining" },
-      "remaining_percent": { "name": "Level" },
-      "tapped": { "name": "Started" },
-      "temperature": { "name": "Temperature" },
-      "weight": { "name": "Weight on scale" },
-      "wifi": { "name": "Wi-Fi signal" }
+      "days_left": {
+        "name": "Days left"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "last_pour": {
+        "name": "Last pour"
+      },
+      "last_pour_time": {
+        "name": "Last poured"
+      },
+      "poured": {
+        "name": "Poured from this keg"
+      },
+      "pours": {
+        "name": "Pours from this keg"
+      },
+      "remaining": {
+        "name": "Remaining"
+      },
+      "remaining_percent": {
+        "name": "Level"
+      },
+      "tapped": {
+        "name": "Started"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "weight": {
+        "name": "Weight on scale"
+      },
+      "wifi": {
+        "name": "Wi-Fi signal"
+      }
     },
     "text": {
-      "contents": { "name": "Contents" }
+      "contents": {
+        "name": "Contents"
+      }
     }
   },
   "exceptions": {

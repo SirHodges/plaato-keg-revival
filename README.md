@@ -5,8 +5,9 @@ Use your Plaato Keg scale with Home Assistant again, without Plaato's servers.
 The scale connects straight to Home Assistant over your own Wi-Fi. There is no
 account, no cloud, no extra server and no firmware to flash.
 
-> **Status: early release.** It is tested against a recording of a real scale
-> (firmware 2.0.10a). Reports from other scales are very welcome.
+> **Status: early release.** It has connected to a real scale (firmware 2.0.11b)
+> and is tested against a recording of another (2.0.10a). Reports from other
+> scales are very welcome.
 
 ## What you get
 
@@ -41,29 +42,90 @@ It does not support the Plaato Airlock.
 
 ## Connect the scale
 
-1. In Home Assistant, go to **Settings > Devices & services > Add
-   integration** and choose **Plaato Keg Revival**.
+**Add it in Home Assistant first.** The scale only remembers its settings once
+it has reached Home Assistant, so Home Assistant has to be ready and waiting.
+
+### 1. In Home Assistant
+
+1. Go to **Settings > Devices & services > Add integration** and choose
+   **Plaato Keg Revival**.
 2. Give it a name and press **Submit**. You will see a host, a port and an auth
-   token. Copy the token, then press **Submit** again.
-3. Plug in the scale. Hold the yellow key, or a fridge magnet, over the reset
-   hole for 5 seconds.
-4. On your phone, join the Wi-Fi network called `PLAATO-` followed by letters
+   token. Copy the token to your phone.
+3. Press **Submit** again, before you touch the scale.
+
+To see the host, port and token later, open the integration's menu and choose
+**Reconfigure**.
+
+### 2. On the scale
+
+1. Plug in the scale. Hold the yellow key, or a fridge magnet, over the reset
+   hole for 5 seconds, then **take it away**. All three lights flash.
+2. On your phone, join the Wi-Fi network called `PLAATO-` followed by letters
    and numbers. Stay connected if it warns there is no internet.
-5. Open `http://192.168.4.1`.
-6. Enter your Wi-Fi name and password, the host, the port and the token. Press
-   **Apply**.
+3. Open `http://192.168.4.1` and fill in the form:
 
-Within a minute, **Connection** turns on in Home Assistant. To see the host,
-port and token again, open the integration's menu and choose **Reconfigure**.
+   | Field | What to enter |
+   |---|---|
+   | WiFi SSID | Your 2.4 GHz network. Capitals and spaces matter |
+   | Password | Your Wi-Fi password |
+   | Auth token | The token from Home Assistant |
+   | Host | The host from Home Assistant |
+   | Port | The port from Home Assistant, usually `1234`. **The form starts at 80, so change it** |
 
-Give Home Assistant a fixed address in your router. If its address changes,
-the scale can't find it.
+4. Press **Apply**. "Configuration saved" only means the scale received your
+   settings, not that they work.
+5. **Leave it plugged in** and watch the lights for a minute.
+
+### 3. What the lights mean
+
+| Lights | Meaning |
+|---|---|
+| All three flashing | Setup mode, waiting for settings |
+| Flash, flash, pause | It couldn't connect. It restarts and **forgets the settings**, so enter them again |
+| Slow pulsing | Connected |
+
+After **Apply**, the scale has about 30 seconds to join your Wi-Fi and 15 more
+to reach Home Assistant. If you unplug it before it connects, it forgets the
+settings. Once it has connected, you can unplug and move it freely.
+
+**Connection** also turns on in Home Assistant.
+
+### If the form doesn't work
+
+You can send the same settings as a link. While your phone is on the scale's
+Wi-Fi, open this with your own values:
+
+```text
+http://192.168.4.1/config?ssid=My%20Wifi&pass=MYPASSWORD&blynk=TOKEN&host=192.168.1.50&port=1234
+```
+
+Change every value, including `MYPASSWORD`. In the Wi-Fi name and password,
+write these characters as codes:
+
+| Character | Write |
+|---|---|
+| space | `%20` |
+| `&` | `%26` |
+| `#` | `%23` |
+| `+` | `%2B` |
+| `%` | `%25` |
+
+Your Wi-Fi password will be in your phone's browser history afterwards, with
+the form as well as the link. Clear it if others use the phone.
+
+### Keep the same address
+
+Give Home Assistant a fixed address in your router. If its address changes, the
+scale can't find it.
 
 ## Set up the keg
 
 Do this once:
 
-1. With nothing on the scale, press **Zero scale**.
+1. Put the scale where it will live. With nothing on it, press **Zero scale**.
+   It's normal for **Weight on scale** to be several kilograms below zero before
+   this. The scale still subtracts the empty keg weight you once set in the
+   Plaato app.
 2. Put an empty keg on it and press **Weigh empty keg**. If you don't have an
    empty one, type its weight into **Empty keg weight**. A 19 L Cornelius keg is
    usually a bit over 4 kg, and the exact weight is often stamped on it.
@@ -81,6 +143,8 @@ new keg**. That resets the totals and the days left estimate.
   jug in one go will lower the level but won't count as a pour.
 - **Remaining** is unknown while no keg is on the scale.
 - **Days left** appears after a day and at least half a litre.
+- **Temperature** is measured inside the scale, so it isn't the temperature of
+  your drink. It can read warm outside a fridge.
 - **Leak** comes from the water sensor built into the scale.
 - Several scales work side by side. Add the integration once for each.
 
@@ -119,7 +183,10 @@ Removing the integration deletes its saved settings. Your scale isn't affected.
 
 | What you see | What to try |
 |---|---|
+| Flash, flash, pause | The scale couldn't join your Wi-Fi or couldn't reach Home Assistant. Check the Wi-Fi name and password first, then the host and port, and enter them again |
+| It goes back to setup mode after a restart | It never connected, so it forgot the settings. Enter them again and leave it plugged in |
 | **Connection** stays off | Check the host, port and token with **Reconfigure**, then reset the scale and enter them again. Make sure your Wi-Fi is 2.4 GHz and isn't a guest network |
+| Home Assistant has more than one network connection | The host shown may be the wrong one. Use the address you open Home Assistant with on the same network as the scale |
 | The log mentions a token that isn't set up | The token on the scale has a typo |
 | "Something else is using that port" | Use 1235 in Home Assistant and on the scale |
 | Home Assistant runs in Docker without host networking | Publish the port, and use the Docker computer's address as the host |
