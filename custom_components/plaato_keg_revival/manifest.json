@@ -1,0 +1,13 @@
+{
+  "domain": "plaato_keg_revival",
+  "name": "Plaato Keg Revival",
+  "codeowners": ["@SirHodges"],
+  "config_flow": true,
+  "dependencies": ["network"],
+  "documentation": "https://github.com/SirHodges/plaato-keg-revival",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/SirHodges/plaato-keg-revival/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

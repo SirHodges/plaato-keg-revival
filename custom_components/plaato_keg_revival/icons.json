@@ -1,0 +1,27 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "keg_present": { "default": "mdi:keg" },
+      "pouring": { "default": "mdi:cup-off-outline", "state": { "on": "mdi:cup-water" } }
+    },
+    "button": {
+      "new_keg": { "default": "mdi:keg" },
+      "weigh_empty_keg": { "default": "mdi:scale" },
+      "zero": { "default": "mdi:scale-balance" }
+    },
+    "number": {
+      "density": { "default": "mdi:water-percent" },
+      "low_level": { "default": "mdi:gauge-low" }
+    },
+    "sensor": {
+      "days_left": { "default": "mdi:calendar-clock" },
+      "firmware": { "default": "mdi:chip" },
+      "pours": { "default": "mdi:counter" },
+      "remaining_percent": { "default": "mdi:gauge" },
+      "wifi": { "default": "mdi:wifi" }
+    },
+    "text": {
+      "contents": { "default": "mdi:label-outline" }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["B", "D", "E", "F", "I", "PL", "RUF", "SIM", "UP", "W"]
+ignore = ["D203", "D213", "D107", "PLR2004", "E501"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
+"custom_components/__init__.py" = ["D"]
